@@ -160,8 +160,10 @@ function ja_delete_user_data($eml) {
     if (is_file(__DIR__ . '/ja-social-core.php')) { require_once __DIR__ . '/ja-social-core.php'; try { ja_social_purge_user($eml); } catch (Throwable $e) {} }   // revoke + delete social tokens
     if (is_file(__DIR__ . '/ja-camera.php')) { require_once __DIR__ . '/ja-camera.php'; ja_cam_purge_user_files($eml); }   // private camera roll files
     // child rows keyed by something other than eml
-    @mysqli_query($conn, "DELETE mh FROM media_hashtags mh JOIN media m ON m.media_id = mh.media_id WHERE m.eml = '" . mysqli_real_escape_string($conn, $eml) . "'");
-    @mysqli_query($conn, "DELETE pi FROM packing_items pi JOIN saved_plans sp ON sp.plan_id = pi.plan_id WHERE sp.eml = '" . mysqli_real_escape_string($conn, $eml) . "'");
+    $st = mysqli_prepare($conn, "DELETE mh FROM media_hashtags mh JOIN media m ON m.media_id = mh.media_id WHERE m.eml = ?");
+    mysqli_stmt_bind_param($st, 's', $eml); @mysqli_stmt_execute($st); mysqli_stmt_close($st);
+    $st = mysqli_prepare($conn, "DELETE pi FROM packing_items pi JOIN saved_plans sp ON sp.plan_id = pi.plan_id WHERE sp.eml = ?");
+    mysqli_stmt_bind_param($st, 's', $eml); @mysqli_stmt_execute($st); mysqli_stmt_close($st);
     foreach (ja_eml_tables() as $tbl) {
         $st = mysqli_prepare($conn, "DELETE FROM `$tbl` WHERE eml = ?");
         mysqli_stmt_bind_param($st, 's', $eml); @mysqli_stmt_execute($st); mysqli_stmt_close($st);

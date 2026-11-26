@@ -39,3 +39,6 @@ private/camera/*/
 
 # --- social connections: encryption key (NEVER commit) ---
 private/social.key
+
+# local credentials
+smtp

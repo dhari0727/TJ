@@ -46,7 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = $role === 'admin' ? "$target is now an admin." : "$target is now a regular user.";
             }
         } elseif (in_array($act, ['trust', 'restrict', 'untrust', 'verify'], true)) {
-            if ($act === 'verify') { mysqli_query($conn, "UPDATE signup SET email_verified = 1, verify_token = NULL WHERE eml = '" . mysqli_real_escape_string($conn, $target) . "'"); $msg = "Marked $target as verified."; }
+            if ($act === 'verify') {
+                $u = mysqli_prepare($conn, "UPDATE signup SET email_verified = 1, verify_token = NULL WHERE eml = ?");
+                mysqli_stmt_bind_param($u, 's', $target); mysqli_stmt_execute($u); mysqli_stmt_close($u);
+                $msg = "Marked $target as verified.";
+            }
             else {
                 $ov = ['trust' => 'trusted', 'restrict' => 'restricted', 'untrust' => 'none'][$act];
                 $u = mysqli_prepare($conn, "UPDATE signup SET trust_override = ? WHERE eml = ?");
