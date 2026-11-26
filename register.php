@@ -54,6 +54,10 @@ elseif (isset($_POST["sn"])) {
             ja_audit($eml, 'register', $v['status']);
             if ($v['status'] === 'not_configured' && ja_setting('dev_show_reset_link') === '1' && ja_is_local_dev()) {
                 $_SESSION['ja_flash'] = 'Email is not set up yet (admin: Admin > Email). Local test link: ' . $v['url'];
+            } elseif ($v['ok']) {
+                $_SESSION['ja_flash'] = 'We sent a confirmation link to ' . $eml . '. It works for 48 hours. Check your spam folder if you do not see it.';
+            } else {
+                $_SESSION['ja_flash'] = 'Your account is ready, but the confirmation email could not be sent. Use "Verify now" to try again.';
             }
             session_regenerate_id(true);
             $_SESSION["fname"] = $fname; $_SESSION["lname"] = $lname; $_SESSION['eml'] = $eml; $_SESSION['ep'] = 0;

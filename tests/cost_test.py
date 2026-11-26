@@ -9,6 +9,7 @@ every served destination gets a finite positive estimate for every input combina
 internally consistent; confidence / n_observations are always present; the old circular metric is gone.
 Read-only (GETs and read-only POSTs).
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import ast
 import itertools
 import json
@@ -166,12 +167,24 @@ def main():
     within = [x for x in nb["recommendations"] if x["budget_fit"] == "within"]
     check("/recommend: 'within budget' picks really are within budget", all(x["predicted_cost"] <= 60000 for x in within) and len(within) >= 1, [x["predicted_cost"] for x in nb["recommendations"]])
 
+    print("\n== day trips and outings near home are not charged for a room")
+    one = P.predict_cost("Anand", 1, "mid-range")
+    check("one day: no accommodation in the figure", one["cost_breakdown"]["accommodation"] == 0 and one["includes_stay"] is False, one["cost_breakdown"])
+    check("one day: parts add up to the total", sum(one["cost_breakdown"].values()) == one["predicted_cost"], one)
+    two = P.predict_cost("Anand", 2, "mid-range")
+    check("two days: a stay is included by default", two["cost_breakdown"]["accommodation"] > 0 and two["includes_stay"], two["cost_breakdown"])
+    home = P.predict_cost("Anand", 2, "mid-range", overnight=False)
+    check("two days from home: stay can be left out", home["cost_breakdown"]["accommodation"] == 0 and home["predicted_cost"] < two["predicted_cost"], home)
+    from ml.bot.smartplan import _model_est
+    total, _, det = _model_est("Anand", 2, "mid-range", overnight=False)
+    check("local plan quotes a night separately", det["stay"] == 0 and det["night_extra"] > 0 and det["tight_budget"] < total, det)
+
     print("\n== base_daily_cost is derived from the model, not the old guess")
     prof = requests.post(f"{ML}/destination", json={"destinations": ["Jaipur", "Jabalpur"]}, timeout=30).json()
     items = prof.get("destinations", [])
     ok = True
     for it in items:
-        mid = P.predict_cost(it["destination"], 1, "mid-range")["per_day"]
+        mid = P.predict_cost(it["destination"], 1, "mid-range", overnight=True)["per_day"]
         ok = ok and abs(float(it["base_daily_cost"]) - mid) <= 75
     check("profile base_daily_cost matches the model's mid-range per-day figure", items and ok, [(i["destination"], i["base_daily_cost"]) for i in items])
     cs = items[0].get("cost_styles") if items else None

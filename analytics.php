@@ -121,7 +121,11 @@ foreach ($cheapMonths as $m) $byMonth[(int)$m['month']] = ['avg' => (float)$m['a
   </section>
   <?php endif; ?>
 
-  <?php if ($byMonth):
+  <?php if (!$topCost && count($byMonth) < 2 && !$costRanges && !$bestValue): ?>
+    <p class="ins-empty">No cost charts yet. They need at least three journals from travellers here for the same place or month.</p>
+  <?php endif; ?>
+
+  <?php if (count($byMonth) >= 2):
     $flat = []; foreach ($byMonth as $m => $v) $flat[$m] = $v['avg'];
     $lo = min($flat); $hi = max($flat); $loM = array_search($lo, $flat); $hiM = array_search($hi, $flat);
     $W = 360; $base = 190; $top = 28; $bw = 20; $gap = 8; $x0 = 16;

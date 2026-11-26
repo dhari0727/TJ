@@ -90,6 +90,7 @@
 .ja .dz-rec-row p{margin:4px 0 0;font-size:.92rem;color:var(--text-dim);line-height:1.5}
 .dz-rec-cost{font:600 1.2rem var(--font-display)}
 .dz-rec-act{display:flex;gap:8px;flex-wrap:wrap}
+.dz-coststrip small{display:block;margin-top:5px;font-size:.86rem;color:var(--text-dim)}
 .dz-coststrip{margin-top:14px;padding:12px 14px;border-left:3px solid var(--gold);background:var(--surface);font:.95rem var(--font-body)}
 .ja .dz-plan .ja-smart-results,.dz-plan .ja-smart-results{max-width:1080px;margin:8px auto 0;padding:0 clamp(16px,3vw,32px)}
 .dz-plan .ja-smart-results:empty{display:none}

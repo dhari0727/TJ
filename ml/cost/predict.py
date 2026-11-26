@@ -49,36 +49,40 @@ def _resolve(destination):
     return alt if alt in b["dest"] else name
 
 
-def _predict_one(b, name, days, style, party):
-    key = (name, style, party)
+def _predict_one(b, name, days, style, party, stay):
+    key = (name, style, party, stay)
     day = _DAY_CACHE.get(key)
     if day is None:
         rec = engine.dest_params(b, name)
-        day = (rec, engine.price_day(b, rec, style, party))
+        day = (rec, engine.price_day(b, rec, style, party, stay_included=stay))
         if len(_DAY_CACHE) > 20000:
             _DAY_CACHE.clear()
         _DAY_CACHE[key] = day
-    return engine.predict_from_day(b, name, day[0], day[1], days, style, party)
+    return engine.predict_from_day(b, name, day[0], day[1], days, style, party, stay_included=stay)
 
 
 def predict_cost_batch(destinations, duration_days=5, travel_style="mid-range",
-                       season=None, month=None, party_size=1):
-    """Cost for MANY destinations at once. Returns {destination: cost_dict}."""
+                       season=None, month=None, party_size=1, overnight=None):
+    """Cost for MANY destinations at once. Returns {destination: cost_dict}. See predict_cost for `overnight`."""
     b = _load()
     days, party, style = engine.clean_inputs(duration_days, party_size, travel_style)
+    stay = days > 1 if overnight is None else bool(overnight)
     out = {}
     for d in destinations:
-        out[d] = _predict_one(b, _resolve(d), days, style, party) | {"destination": d}
+        out[d] = _predict_one(b, _resolve(d), days, style, party, stay) | {"destination": d}
     return out
 
 
 def predict_cost(destination, duration_days=5, travel_style="mid-range",
-                 season=None, month=None, party_size=1):
+                 season=None, month=None, party_size=1, overnight=None):
     """`season` / `month` are accepted for compatibility but do not move the estimate: the real price data has
-    no seasonal signal (the response's season_adjustment says so)."""
+    no seasonal signal (the response's season_adjustment says so).
+
+    `overnight`: whether a place to stay is charged. By default a one-day trip is a day trip (no room) and longer
+    trips include one. Pass True for reference "cost per day of staying there" figures, False for outings from home."""
     b = _load()
     days, party, style = engine.clean_inputs(duration_days, party_size, travel_style)
-    r = _predict_one(b, _resolve(destination), days, style, party)
+    r = _predict_one(b, _resolve(destination), days, style, party, days > 1 if overnight is None else bool(overnight))
     r["destination"] = destination
     return r
 

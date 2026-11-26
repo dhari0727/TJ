@@ -36,7 +36,7 @@ def main():
             rows = cur.fetchall()
         india = [r[0] for r in rows if r[1] == "India"]
         other = [r[0] for r in rows if r[1] != "India"]
-        pred = predict_cost_batch(india, duration_days=1, travel_style="mid-range", party_size=1)
+        pred = predict_cost_batch(india, duration_days=1, travel_style="mid-range", party_size=1, overnight=True)
         new = {n: int(round(pred[n]["per_day"] / 50.0) * 50) for n in india}
         print(f"India destinations: {len(india)}  international set to NULL: {len(other)}")
         vals = sorted(new.values())

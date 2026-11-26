@@ -13,6 +13,7 @@ public (honoured only on localhost).
 
 Uses throw-away "soc-*@test.invalid" accounts and removes everything it created.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import hashlib
 import io
 import json

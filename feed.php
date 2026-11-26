@@ -15,6 +15,7 @@ require_once 'ja-media.php';
 require_once 'ja-icons.php';
 require_once 'ja-lib.php';
 require_once 'ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 
 $eml = $_SESSION['eml'] ?? null;
 
@@ -138,7 +139,7 @@ function pc_feed_card($m, $i, $ownerNames, $ownerHandles, $tagsByMedia, $comment
     $isVideo = $m['kind'] === 'video';
     $ar = $isVideo ? '4 / 5' : pc_ratio($m['filepath']);
     $post = htmlspecialchars(json_encode([
-        'id' => $mid, 'src' => $m['filepath'], 'kind' => $m['kind'], 'caption' => $m['caption'],
+        'id' => $mid, 'src' => $isVideo ? $m['filepath'] : ja_thumb($m['filepath'], 1600), 'kind' => $m['kind'], 'caption' => $m['caption'],
         'destination' => $m['destination'], 'owner' => $label, 'likes' => (int)$m['likes'], 'liked' => $liked,
         'tags' => $tags, 'created' => $m['created_at'], 'handle' => $handle, 'comments' => $cc,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG), ENT_QUOTES, 'UTF-8');
@@ -151,7 +152,7 @@ function pc_feed_card($m, $i, $ownerNames, $ownerHandles, $tagsByMedia, $comment
             <video src="<?= htmlspecialchars($m['filepath']) ?>" muted loop playsinline preload="metadata"></video>
             <span class="pc-play"><?= pc_icon('play', 14) ?></span>
           <?php else: ?>
-            <img src="<?= htmlspecialchars($m['filepath']) ?>" alt="<?= htmlspecialchars($alt) ?>" loading="lazy" decoding="async">
+            <img src="<?= htmlspecialchars(ja_thumb($m['filepath'], 800)) ?>" alt="<?= htmlspecialchars($alt) ?>" loading="lazy" decoding="async">
           <?php endif; ?>
         </button>
         <?php if ($m['destination']): ?>
@@ -191,7 +192,11 @@ if (($_GET['partial'] ?? '') === '1') {
 }
 
 // trending hashtags
-$trend = mysqli_query($conn, "SELECT tag, uses FROM hashtags ORDER BY uses DESC LIMIT 10");
+// counted from posts people can actually open: the stored hashtags.uses counter is never lowered when posts are deleted
+$trend = mysqli_query($conn, "SELECT h.tag, COUNT(*) AS uses FROM hashtags h
+    JOIN media_hashtags mh ON mh.tag_id = h.tag_id JOIN media m ON m.media_id = mh.media_id
+    WHERE m.is_public = 1 AND m.moderation_status = 'approved'
+    GROUP BY h.tag_id, h.tag ORDER BY uses DESC, h.tag LIMIT 10");
 $trending = $trend ? mysqli_fetch_all($trend, MYSQLI_ASSOC) : [];
 
 $hasMore = count($posts) === $perPage;

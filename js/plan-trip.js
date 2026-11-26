@@ -76,7 +76,7 @@
     if (d.mode === 'place') {
       var e = d.items[0];
       h = '<p class="dz-est-main"><strong>' + inr(e.low) + ' to ' + inr(e.high) + '</strong><span>' + esc(e.name.split(',')[0]) + ', ' + esc(meta) + '</span></p>' +
-          '<p class="dz-est-sub">Most likely ' + inr(e.total) + ', about ' + inr(e.per_day) + ' a day.</p>' + basisLine(e) + budgetLine(e.total);
+          '<p class="dz-est-sub">Most likely ' + inr(e.total) + ', about ' + inr(e.per_day) + ' a day.</p>' + (e.includes_stay === false ? '<p class="dz-est-sub">Day trip: no hotel included.</p>' : '') + basisLine(e) + budgetLine(e.total);
     } else {
       h = '<p class="dz-est-cap">' + esc(meta) + '</p><ul class="dz-est-list">' + d.items.map(function (e) {
         return '<li><span>' + esc(e.label) + '<em>' + esc(e.name.split(',')[0]) + '</em></span><b>' + inr(e.low) + ' to ' + inr(e.high) + '</b></li>';

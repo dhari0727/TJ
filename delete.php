@@ -6,6 +6,7 @@
 session_start();
 require 'connection.php';
 require_once 'ja-lib.php';
+require_once __DIR__ . '/ja-thumb.php';
 if (empty($_SESSION['eml'])) { header('Location: login.php'); exit; }
 $em = $_SESSION['eml'];
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !ja_csrf_ok()) { header('Location: my-entries.php'); exit; }
@@ -31,7 +32,7 @@ if ($row) {
         foreach (['media_hashtags', 'media_likes', 'media_comments'] as $t) mysqli_query($conn, "DELETE FROM `$t` WHERE media_id = $mid");
         mysqli_query($conn, "DELETE FROM media WHERE media_id = $mid");
         $p = realpath(__DIR__ . '/' . $m['filepath']);
-        if ($p && $root && strpos($p, $root) === 0) @unlink($p);
+        if ($p && $root && strpos($p, $root) === 0) { @unlink($p); ja_thumb_purge($m['filepath']); }
     }
     mysqli_query($conn, "DELETE FROM journal_likes WHERE entry_id = " . (int)$id);
     mysqli_query($conn, "DELETE FROM journal_comments WHERE entry_id = " . (int)$id);

@@ -25,11 +25,13 @@ if ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token)) {
         ja_audit($row['eml'], 'email_verified', '');
         $ok = true; $msg = 'Your email is confirmed. You can now share journals and photos with the community.';
     } else {
-        $msg = 'This link is not valid any more. Request a new one below.';
+        $msg = 'This link is not valid any more. If you already confirmed your email, just log in. Otherwise log in and request a new link.';
     }
 }
 $me = $_SESSION['eml'] ?? null;
 $already = $me ? (int)mysqli_fetch_row(mysqli_query($conn, "SELECT email_verified FROM signup WHERE eml='" . mysqli_real_escape_string($conn, $me) . "'"))[0] : 0;
+// A link that was already used (second click, or a mail scanner opening it first) is not a failure for a confirmed member.
+if (!$ok && $already && $msg !== '') { $ok = true; $msg = 'Your email is already confirmed.'; }
 require_once __DIR__ . '/ja-auth.php';
 $ja_css_extra = ['pages-account.css']; $ja_no_shell = true; $ja_no_nav = true;   // standalone page: no top bar or sidebar
 ?>

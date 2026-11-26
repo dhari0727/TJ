@@ -7,6 +7,7 @@ Creates two throw-away "campick-*@test.invalid" users, checks the picker is wire
 server rejects paths outside uploads/ (and files the user does not own) when picked photos are submitted, and
 that a real camera-roll copy is accepted. Deletes both accounts. Exit code 0 = all passed.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import io
 import os
 import re

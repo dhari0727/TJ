@@ -35,7 +35,8 @@ $overBudget = ($budget !== null && $actual > $budget);
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><?php include 'ja-head.php'; ?></head>
+<head><?php include 'ja-head.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script></head>
 <body class="ja">
 <section class="ja-section" style="padding-top:56px">
   <div class="ja-container">

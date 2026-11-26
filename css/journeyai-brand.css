@@ -265,3 +265,10 @@ body.ja .ja-footer .ja-logo-mark,:root[data-theme="dark"] body.ja .ja-logo-mark{
 
 .ja-aurora,.ja-grain{display:none!important}
 body.ja .ja-pal li,body.ja .ja-pal p,body.ja .ja-pal-t small{font-family:var(--font-body)}
+
+/* timed routes: clock times, day headings, drive home */
+.dz-time{margin:3px 0;font-size:.88rem;color:var(--text-dim)}
+.dz-time strong{color:var(--text);font-variant-numeric:tabular-nums}
+.dz-dayhead{margin:16px 0 8px;font:600 1.1rem var(--font-read);color:var(--text);flex-basis:100%;grid-column:1/-1}
+.dz-dayend{margin:8px 0 14px;font-size:.9rem;color:var(--text-dim);flex-basis:100%;grid-column:1/-1}
+.dz-dayend a{text-decoration:underline}

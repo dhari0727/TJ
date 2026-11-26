@@ -45,8 +45,13 @@ DirectoryIndex index.php
   RewriteEngine On
   RewriteRule ^(config|sql|ml|docs|ops|tests|logs|private|\.git)(/|$) - [F,L]
   RewriteRule ^(\.git|\.env|composer\.(json|lock)) - [F,L]
+  RewriteRule (^|/)\.(?!well-known) - [F,L]
 </IfModule>
 <FilesMatch "\.(sql|md|log|pkl|py|bat|ps1|sh|ini|key|lock|example|bak|old|swp)$">
+  Require all denied
+</FilesMatch>
+# credential files without an extension, and dot files such as .env
+<FilesMatch "^(smtp|credentials|secrets|\..*)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^(CLAUDE|IMPLEMENTATION|IDEAS_BACKLOG)\.md$">
@@ -58,6 +63,23 @@ ErrorDocument 500 "Something went wrong on our side. Please try again in a momen
 ErrorDocument 403 "You don't have access to this page."
 # friendly 404 page (adjust the path if the site is not served from /travel_journel/)
 ErrorDocument 404 /travel_journel/404.php
+
+# ---- speed: compress text, let browsers keep static files ----
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript text/javascript application/json image/svg+xml application/manifest+json
+  </IfModule>
+</IfModule>
+<IfModule mod_headers.c>
+  # files addressed with a version stamp (?v=123) never change under that address
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "no-cache" "expr=%{QUERY_STRING} !~ /(^|&)v=[0-9]+/"
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{QUERY_STRING} =~ /(^|&)v=[0-9]+/"
+  </FilesMatch>
+  <FilesMatch "\.(jpe?g|png|webp|gif|svg|ico|woff2?)$">
+    Header set Cache-Control "private, max-age=86400"
+  </FilesMatch>
+</IfModule>
 
 # ---- PWA manifest MIME type ----
 AddType application/manifest+json .webmanifest

@@ -8,6 +8,7 @@ Creates a throw-away account, walks the main user journeys, then deletes the acc
 everything it created). Exit code 0 = all passed, 1 = at least one failure. Safe to run on a live site:
 it only touches its own "smoke-*@test.invalid" user.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import base64
 import os
 import re
@@ -61,8 +62,16 @@ def main():
     check("health.php ok (db + recommender up)", r.status_code == 200 and r.json().get("status") == "ok", r.text[:120])
     check("health.php public output is minimal", "details" not in r.json())
 
-    print(chr(10) + "== ML: similar places and authenticity")
+    print(chr(10) + "== insights")
     ml = "http://127.0.0.1:5000"
+    r = requests.get(f"{ml}/analytics/summary", timeout=30)
+    check("insights: summary endpoint answers", r.status_code == 200 and r.json().get("status") == "ok", r.text[:150])
+    r = requests.get(f"{ml}/analytics/personal", params={"eml": email}, timeout=30)
+    check("insights: personal endpoint answers", r.status_code == 200 and r.json().get("status") == "ok", r.text[:150])
+    page = anon.get(f"{BASE}/analytics.php", timeout=60).text
+    check("insights: page renders without an error banner", "The cost estimator" in page and "internal error" not in page)
+
+    print(chr(10) + "== ML: similar places and authenticity")
     r = requests.post(f"{ml}/similar", json={"destination": "Manali", "top_n": 4}, timeout=30)
     sim = r.json().get("similar", []) if r.ok else []
     check("similar places: Manali returns 4 others, not itself", len(sim) == 4 and all("Manali" not in x["destination"] for x in sim), r.text[:150])

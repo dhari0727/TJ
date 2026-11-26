@@ -45,9 +45,9 @@ function render_stops($route, $origin){
 <?php
 $tp_in = !empty($_SESSION['eml']);
 if ($isBetween): ?>
-<p class="ja-container tp-wrap tp-routesum"><span id="rStops"><?= (int)$r['stops'] ?></span> stops, <?= (float)$r['direct_km'] ?> km direct, <span id="rKm"><?= (int)$r['total_km'] ?></span> km with stops.</p>
+<p class="ja-container tp-wrap tp-routesum"><span id="rStops"><?= (int)$r['stops'] ?></span> stops, <?= (float)$r['direct_km'] ?> km direct, <span id="rKm"><?= (int)$r['total_km'] ?></span> km with stops<?php if (!empty($r['drive_min'])): ?>, about <span id="rDrive"><?= (int)$r['drive_min'] ?> min</span> driving<?php endif; ?>.</p>
 <?php elseif (!$err): ?>
-<p class="ja-container tp-wrap tp-routesum"><span id="rStops"><?= (int)$r['stops'] ?></span> stops, <span id="rKm"><?= (int)$r['total_km'] ?></span> km round trip, <?= htmlspecialchars($r['mode_label']) ?>.</p>
+<p class="ja-container tp-wrap tp-routesum"><span id="rStops"><?= (int)$r['stops'] ?></span> stops, <span id="rKm"><?= (int)$r['total_km'] ?></span> km round trip<?php if (!empty($r['drive_min'])): ?>, about <span id="rDrive"><?= (int)$r['drive_min'] ?> min</span> driving<?php endif; ?>, <?= htmlspecialchars($r['mode_label']) ?>.</p>
 <?php endif; ?>
 
 <main class="ja-main">
@@ -71,6 +71,13 @@ if ($isBetween): ?>
         <?php endif; ?>
       </div>
 
+      <?php if (!empty($r['timing'])): ?>
+        <div>
+          <?php if (!empty($r['skipped'])): ?><p class="dz-hint">Left out because they do not fit comfortably: <?= htmlspecialchars(implode(', ', array_column($r['skipped'], 'name'))) ?>.</p><?php endif; ?>
+          <p class="dz-hint"><?= htmlspecialchars($r['timing']['note'] . ' Source: ' . $r['timing']['source'] . '.') ?></p>
+        </div>
+      <?php endif; ?>
+
       <div class="ja-route-layout">
         <div>
           <div class="ja-route-line" id="routeLine">
@@ -82,9 +89,9 @@ if ($isBetween): ?>
             <div class="ja-route-stop origin">
               <div class="ja-route-dot"><?= ja_icon($isBetween ? 'map-pin' : 'home',16) ?></div>
               <?php if ($isBetween): ?>
-                <div class="ja-route-card"><div class="ja-route-info"><div class="ja-route-name">Arrive in <?= htmlspecialchars(explode(',',$r['destination']['display'])[0]) ?> · <span id="backKm"><?= (int)$r['final_leg_km'] ?></span> km</div></div></div>
+                <div class="ja-route-card"><div class="ja-route-info"><div class="ja-route-name">Arrive in <?= htmlspecialchars(explode(',',$r['destination']['display'])[0]) ?> <?php if (empty($r['timing'])): ?> · <span id="backKm"><?= (int)$r['final_leg_km'] ?></span> km<?php endif; ?></div></div></div>
               <?php else: ?>
-                <div class="ja-route-card"><div class="ja-route-info"><div class="ja-route-name">Return home, <span id="backKm"><?= (int)$r['return_km'] ?></span> km</span></div></div></div>
+                <div class="ja-route-card"><div class="ja-route-info"><div class="ja-route-name">Return home<?php if (empty($r['timing'])): ?>, <span id="backKm"><?= (int)$r['return_km'] ?></span> km<?php endif; ?></div></div></div>
               <?php endif; ?>
             </div>
           </div>

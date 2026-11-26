@@ -6,6 +6,7 @@ JourneyAI — checks for the discover pages (destination guide, compare, cost he
 
 Read-only: it only GETs public pages and POSTs read-only queries to the ML service.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import os
 import re
 import sys

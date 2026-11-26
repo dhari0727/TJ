@@ -4,6 +4,7 @@ JourneyAI trips layer tests (trip page, print stylesheet, PWA files).
   ml/venv/Scripts/python.exe tests/trips_test.py        # http://localhost/travel_journel
 Needs Apache + MySQL + the ML service up. Public pages only, no account is created.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import json
 import os
 import re

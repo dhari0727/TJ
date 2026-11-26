@@ -4892,6 +4892,7 @@ def boost_and_inject(pois, place, town_lat=None, town_lon=None):
                     "category": lm["category"], "dist_km": 1.0,
                     "fame": FAME_BOOST, "image": "", "wikidata": "", "wikipedia": "",
                     "cuisine": "", "curated": True, "note": lm["note"],
+                    "approx_location": not has_ll,   # town-centre stand-in: never route to it or quote a distance
                 })
     return pois
 

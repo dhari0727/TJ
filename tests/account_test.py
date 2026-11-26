@@ -8,6 +8,7 @@ Checks the command palette markup and its suggest.php endpoint, the skip link an
 the no-flash theme script, the 404 page, and (when Playwright is installed) that the palette opens with
 Ctrl+K, closes with Esc, and that no page scrolls sideways at phone width. Exit code 0 = all passed.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import json
 import os
 import re

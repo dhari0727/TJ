@@ -162,7 +162,7 @@ def generate(destination, days=5, travel_style="mid-range", month=None,
         morning_att = take_attraction()
         afternoon_att = take_attraction()
 
-        if day == 1:
+        if day == 1 and days > 1:
             morning = "Arrive and settle into your stay"
         elif day == days and days > 1:
             morning = "Leisurely morning, last-minute exploring"
@@ -225,6 +225,7 @@ def generate(destination, days=5, travel_style="mid-range", month=None,
         "cost_high": cost["high"],
         "cost_breakdown": cost["cost_breakdown"],
         "cost_confidence": cost.get("confidence"),
+        "includes_stay": cost.get("includes_stay", True),
         "cost_n_observations": cost.get("n_observations"),
         "per_day_cost": per_day_cost,
         "highlights": d["attractions"],

@@ -109,8 +109,9 @@ def _stay_level_se(bundle, level):
     return 0.0 if level == "mid" else bundle["delta"]["sleep"][level][1]
 
 
-def price_day(bundle, rec, style, party, with_band=True):
-    """Daily cost of the whole party in INR split by component, plus an 80% band."""
+def price_day(bundle, rec, style, party, with_band=True, stay_included=True):
+    """Daily cost of the whole party in INR split by component, plus an 80% band.
+    stay_included=False prices a day with no night away from home: no room is charged."""
     rule = STYLE_RULES[style]
     S = bundle["struct"]
     mu_s, v_s, _ = rec["sleep"]
@@ -161,6 +162,8 @@ def price_day(bundle, rec, style, party, with_band=True):
     # calibrated on real trip reports (train_cost_model.calibrate_price_factor) and scales every component.
     f = bundle.get("price_factor", 1.0)
     stay, food, trans, fees = stay * f, food * f, trans * f, fees * f
+    if not stay_included:
+        stay = 0.0
     comp = {"accommodation": stay, "food": food, "transport": trans, "fees_misc": fees}
     total = sum(comp.values())
     out = {"components": comp, "total": total}
@@ -188,7 +191,7 @@ def predict(bundle, destination, duration_days=5, travel_style="mid-range", seas
     return predict_from_day(bundle, destination, rec, d, days, style, party)
 
 
-def predict_from_day(bundle, destination, rec, d, days, style, party):
+def predict_from_day(bundle, destination, rec, d, days, style, party, stay_included=True):
     total = d["total"] * days
     low = max(0.0, min(d["low"] * days, total))
     high = max(d["high"] * days, total)
@@ -220,7 +223,8 @@ def predict_from_day(bundle, destination, rec, d, days, style, party):
         "estimate_basis": ("destination price reports" if n_own > 0 else
                            ("pooled from " + str(area) if area and area != "India" else "India-wide price reports")),
         "season_adjustment": "none: the real price data has no seasonal signal",
-        "excludes": "travel to the destination, shopping, and seasonal surcharges",
+        "includes_stay": stay_included,
+        "excludes": ("" if stay_included else "a place to stay, ") + "travel to the destination, shopping, and seasonal surcharges",
     }
 
 

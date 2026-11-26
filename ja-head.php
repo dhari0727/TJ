@@ -70,7 +70,6 @@ if (!function_exists('ja_chrome_filter')) {
 <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.42/dist/lenis.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 <link rel="stylesheet" href="css/journeyai-community.css?v=<?= (int)@filemtime(__DIR__ . '/css/journeyai-community.css') ?>">
 <link rel="stylesheet" href="css/journeyai-watermelon.css?v=<?= (int)@filemtime(__DIR__ . '/css/journeyai-watermelon.css') ?>">
 <link rel="stylesheet" href="css/journeyai-calm.css?v=<?= (int)@filemtime(__DIR__ . '/css/journeyai-calm.css') ?>">

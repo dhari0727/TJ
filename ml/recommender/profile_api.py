@@ -88,7 +88,7 @@ def get_profile(query, month=None):
     costs = {}
     for days in (1, 3, 5, 7):
         try:
-            c = predict_cost(name, duration_days=days, travel_style="mid-range", month=month, party_size=1)
+            c = predict_cost(name, duration_days=days, travel_style="mid-range", month=month, party_size=1, overnight=True)
             costs[str(days)] = {"total": c["predicted_cost"], "low": c["low"], "high": c["high"], "per_day": c["per_day"],
                                 "confidence": c["confidence"], "n_observations": c["n_observations"]}
         except Exception:
@@ -123,6 +123,6 @@ def list_names():
     """Every destination name with its typical daily cost (for pickers and the live budget helper)."""
     from ml.cost.predict import predict_cost_batch
     m = get_model()
-    cost = predict_cost_batch(m.names, duration_days=1, travel_style="mid-range", party_size=1)
+    cost = predict_cost_batch(m.names, duration_days=1, travel_style="mid-range", party_size=1, overnight=True)
     return [{"destination": n, "city": m.p[n].get("city"), "per_day": cost[n]["per_day"],
              "confidence": cost[n]["confidence"]} for n in m.names]

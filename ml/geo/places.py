@@ -605,6 +605,70 @@ def _attach_food(route, food_pool):
             stop["eat"] = eats[0]   # keep single for backward compat
 
 
+def _timed_route(origin, near, sights, food_pool, mode, stops):
+    """A day (or two) of loops from the origin that can really be driven and seen."""
+    from ml.geo import schedule
+    days = near["days"]
+    per_day = max(2, min(schedule.MAX_PER_DAY, -(-int(stops) // days)))
+    if int(stops) >= 4:
+        per_day = max(4, per_day)          # a full day has room for about four short visits
+
+    def reach(p):
+        return haversine(origin["lat"], origin["lon"], p["lat"], p["lon"])
+
+    # only places a day trip could reach: the best-ranked ones, plus the closest so a day can always be filled
+    close = [p for p in sights if reach(p) <= 70]
+    pool = sorted(close, key=lambda p: -p.get("score", 0))[:22]
+    pool += [p for p in sorted(close, key=reach)[:10] if p not in pool]
+    if not pool:
+        return {"error": f"No places within a day trip of '{origin['place']}' for those interests."}
+    main = schedule.plan_loops(origin, pool, days, per_day)
+    if not main["route"]:
+        return {"error": f"Nothing near '{origin['place']}' can be visited and returned from in one day."}
+    used = {s["name"] for s in main["route"]}
+    rest = [p for p in pool if p["name"] not in used]
+    alt = schedule.plan_loops(origin, pool, days, per_day) if not rest else None
+    if rest:
+        # the alternative is planned over the same travel table, using only places the main plan did not take
+        km, mins = main["km"], main["mins"]
+        value = [0.0] + [max(0.1, float(p.get("score", 0)) + 1.0) for p in pool]
+        free = [i + 1 for i, p in enumerate(pool) if p["name"] not in used]
+        table = [None] + pool
+        route, days_plan = [], []
+        for day in range(1, days + 1):
+            order = schedule.plan_day(free, table, km, mins, value, per_day)
+            if not order:
+                break
+            rows, summary = schedule.timeline(order, table, km, mins)
+            for row in rows:
+                route.append(dict(table[row["mi"]], **row, day=day))
+            days_plan.append(dict(summary, day=day, maps_url=schedule.directions_url(origin, [table[i] for i in order], origin)))
+            free = [i for i in free if i not in order]
+        if route:
+            alt = {"route": route, "days_plan": days_plan, "km": km, "mins": mins,
+                   "total_km": round(sum(d["km"] for d in days_plan), 1), "drive_min": sum(d["drive_min"] for d in days_plan),
+                   "return_km": days_plan[-1]["return_km"]}
+    skipped = schedule.too_far(origin, pool, main)
+    far = [p for p in sorted(sights, key=lambda p: -p.get("score", 0))[:6] if reach(p) > 70]
+    skipped += [{"name": p["name"], "km": round(reach(p), 1), "drive_min": None} for p in far][:max(0, 3 - len(skipped))]
+
+    plans = [main] + ([alt] if alt else [])
+    for plan in plans:
+        for stop in plan["route"]:
+            stop["do"] = _DO_LABEL.get(stop["category"], "Visit this spot")
+    table = schedule.compact_matrix(plans)
+    _attach_food(main["route"], food_pool)
+    _attach_images(main["route"])
+    if alt:
+        _attach_food(alt["route"], food_pool)
+    shown = lambda plan: {k: plan[k] for k in ("route", "days_plan", "total_km", "drive_min", "return_km")}
+    return dict(shown(main), origin=origin, mode=mode, mode_label=near["mode_label"], days=near["days"],
+                interests=near["interests"], stops=len(main["route"]), matrix=table, skipped=skipped,
+                timing=schedule.timing_block(main["source"]),
+                alternative=dict(shown(alt), stops=len(alt["route"])) if alt else None,
+                food_options=food_pool[:6])
+
+
 def build_route(place, mode="weekend", interests=None, stops=4):
     """
     Multi-destination route with rich stops (what to do, where to eat, images)
@@ -619,7 +683,7 @@ def build_route(place, mode="weekend", interests=None, stops=4):
         return {"error": f"No routable places found near '{place}'. Try a wider trip mode."}
 
     food_pool = [p for p in pool if p["category"] == "food"]
-    sights = [p for p in pool if p["category"] != "food"]
+    sights = [p for p in pool if p["category"] != "food" and not p.get("approx_location")]
 
     focused = bool(interests)   # if the user picked interests, honour them
     # When interests are picked, restrict route sights to the matching categories
@@ -661,6 +725,9 @@ def build_route(place, mode="weekend", interests=None, stops=4):
             if p not in chosen and p["name"] not in avoid:
                 chosen.append(p)
         return chosen
+
+    if mode in ("day", "weekend"):
+        return _timed_route(origin, near, sights, food_pool, mode, stops)
 
     # MAIN route — top varied famous sights
     main_sel = pick_varied(sorted(sights, key=lambda x: -x.get("score", 0)), stops)
@@ -769,7 +836,7 @@ def build_route_between(origin_place, dest_place, interests=None, stops=4, max_d
         return {"error": f"No routable places found between '{origin_place}' and '{dest_place}'."}
 
     food_pool = [p for p in pool if p["category"] == "food"]
-    sights = [p for p in pool if p["category"] != "food"]
+    sights = [p for p in pool if p["category"] != "food" and not p.get("approx_location")]
 
     if max_detour_km is None:
         max_detour_km = max(15, direct_km * 0.25)   # allow a modest detour, scaled to trip length
@@ -853,14 +920,47 @@ def build_route_between(origin_place, dest_place, interests=None, stops=4, max_d
         final_leg = round(haversine(cur[0], cur[1], d_lat, d_lon), 1)
         return route, round(total + final_leg, 1), final_leg
 
-    main_sel = pick_on_route(on_the_way, stops)
-    main_route, main_total, main_final_leg = build_ordered(main_sel)
+    from ml.geo import schedule
+    main_sel = sorted(pick_on_route(on_the_way, stops), key=lambda x: x["along_km"])
+    alt_sel = sorted(pick_on_route(on_the_way, stops, avoid={p["name"] for p in main_sel}), key=lambda x: x["along_km"])
+    pool_sel = main_sel + alt_sel
+    end_i = len(pool_sel) + 1
+    km, mins, source = schedule.matrix([(o_lat, o_lon)] + [(p["lat"], p["lon"]) for p in pool_sel] + [(d_lat, d_lon)])
+    table = [None] + pool_sel
+    dropped = []
+
+    def timed(order):
+        """Drop stops that cost too much extra driving, then time the journey."""
+        order = list(order)
+        while order:
+            chain = [0] + order + [end_i]
+            extra = [(mins[chain[k - 1]][i] + mins[i][chain[k + 1]] - mins[chain[k - 1]][chain[k + 1]], i)
+                     for k, i in enumerate(order, 1)]
+            worst, i = max(extra)
+            _, summary = schedule.timeline(order, table, km, mins, end=end_i)
+            if worst <= 40 and (summary["end_minutes"] <= schedule.DAY_MINUTES or mins[0][end_i] > schedule.DAY_MINUTES - 60):
+                break
+            order.remove(i)
+            dropped.append({"name": table[i]["name"], "drive_min": max(0, worst), "km": None})
+        rows, summary = schedule.timeline(order, table, km, mins, end=end_i)
+        route = [dict(table[r["mi"]], **r, do=_DO_LABEL.get(table[r["mi"]]["category"], "Visit this spot"), day=1) for r in rows]
+        if not order:
+            summary.update(return_km=km[0][end_i], return_min=mins[0][end_i], drive_min=mins[0][end_i], km=km[0][end_i],
+                           end_time=schedule.clock(schedule.DAY_START + mins[0][end_i]), end_minutes=mins[0][end_i])
+        summary.update(day=1, maps_url=schedule.directions_url({"lat": o_lat, "lon": o_lon}, route, {"lat": d_lat, "lon": d_lon}))
+        return {"route": route, "days_plan": [summary], "km": km, "mins": mins, "total_km": summary["km"],
+                "drive_min": summary["drive_min"], "final_leg_km": summary["return_km"]}
+
+    main = timed(range(1, len(main_sel) + 1))
+    skipped = dropped[:3]
+    dropped = []
+    alt = timed(range(len(main_sel) + 1, end_i)) if alt_sel else None
+    direct_min = mins[0][end_i]
+    compact = schedule.compact_matrix([main] + ([alt] if alt else []), extra=[end_i])
+    main_route, main_total, main_final_leg = main["route"], main["total_km"], main["final_leg_km"]
+    alt_route = alt["route"] if alt else []
     _attach_food(main_route, food_pool)
     _attach_images(main_route)
-
-    used_names = {s["name"] for s in main_route}
-    alt_sel = pick_on_route(on_the_way, stops, avoid=used_names)
-    alt_route, alt_total, alt_final_leg = build_ordered(alt_sel)
     _attach_food(alt_route, food_pool)
 
     return {
@@ -869,8 +969,11 @@ def build_route_between(origin_place, dest_place, interests=None, stops=4, max_d
         "direct_km": direct_km, "mode": mode, "interests": interests,
         "stops": len(main_route),
         "route": main_route, "final_leg_km": main_final_leg, "total_km": main_total,
-        "alternative": {"route": alt_route, "final_leg_km": alt_final_leg, "total_km": alt_total,
+        "alternative": {"route": alt_route, "final_leg_km": alt["final_leg_km"], "total_km": alt["total_km"],
+                        "drive_min": alt["drive_min"], "days_plan": alt["days_plan"],
                         "stops": len(alt_route)} if alt_route else None,
+        "days_plan": main["days_plan"], "drive_min": main["drive_min"], "direct_drive_min": direct_min,
+        "matrix": compact, "skipped": skipped, "timing": schedule.timing_block(source),
         "food_options": food_pool[:6],
     }
 

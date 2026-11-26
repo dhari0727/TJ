@@ -173,7 +173,7 @@ function ja_delete_user_data($eml) {
     $root = realpath(__DIR__ . '/uploads');
     foreach ($files as $f) {
         $p = realpath(__DIR__ . '/' . $f);
-        if ($p && $root && strpos($p, $root) === 0) @unlink($p);
+        if ($p && $root && strpos($p, $root) === 0) { require_once __DIR__ . '/ja-thumb.php'; @unlink($p); ja_thumb_purge($f); }
     }
 }
 

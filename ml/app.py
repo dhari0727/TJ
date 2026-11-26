@@ -332,8 +332,8 @@ def analytics_summary():
         JOIN journals j ON j.entry_id = jf.entry_id
         LEFT JOIN destinations d ON d.canonical_name = jf.canonical_dest
         WHERE jf.canonical_dest IS NOT NULL
-          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai'
-        GROUP BY jf.canonical_dest, d.popularity_tier
+          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai' AND j.eml NOT LIKE '%@demo.journeyai'
+        GROUP BY jf.canonical_dest, d.popularity_tier HAVING n >= 3
         ORDER BY n DESC
     """)
     sentiment_dist = fetch_all(
@@ -360,7 +360,7 @@ def analytics_summary():
                ROUND(AVG(jf.sentiment_score) / (AVG(j.true_total)/10000), 3) AS value_score
         FROM journal_features jf JOIN journals j ON j.entry_id=jf.entry_id
         WHERE jf.canonical_dest IS NOT NULL AND j.true_total > 0
-          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai'
+          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai' AND j.eml NOT LIKE '%@demo.journeyai'
         GROUP BY jf.canonical_dest HAVING n >= 3
         ORDER BY value_score DESC LIMIT 8
     """)
@@ -369,8 +369,8 @@ def analytics_summary():
         SELECT MONTH(j.dv) AS month, COUNT(*) AS n,
                ROUND(AVG(j.true_total / GREATEST(j.duration_days,1))) AS avg_daily
         FROM journals j WHERE j.dv IS NOT NULL AND j.dv <> '' AND j.true_total > 0
-          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai'
-        GROUP BY MONTH(j.dv) HAVING month BETWEEN 1 AND 12 ORDER BY month
+          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai' AND j.eml NOT LIKE '%@demo.journeyai'
+        GROUP BY MONTH(j.dv) HAVING month BETWEEN 1 AND 12 AND n >= 3 ORDER BY month
     """)
     # PRACTICAL: budget vs luxury daily cost range per popular destination
     cost_ranges = fetch_all("""
@@ -380,7 +380,7 @@ def analytics_summary():
                COUNT(*) AS n
         FROM journal_features jf JOIN journals j ON j.entry_id=jf.entry_id
         WHERE jf.canonical_dest IS NOT NULL AND j.true_total > 0
-          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai'
+          AND j.eml NOT LIKE '%@real.journeyai' AND j.eml NOT LIKE '%@seed.journeyai' AND j.eml NOT LIKE '%@demo.journeyai'
         GROUP BY jf.canonical_dest HAVING n >= 5 ORDER BY n DESC LIMIT 10
     """)
     return jsonify({
@@ -419,7 +419,7 @@ def analytics_personal():
         SELECT Title, City, true_total, duration_days FROM journals
         WHERE eml=%s ORDER BY true_total DESC
     """, (eml,))
-    community_avg = fetch_all("SELECT ROUND(AVG(true_total)) a FROM journals WHERE true_total>0 AND eml NOT LIKE '%@real.journeyai' AND eml NOT LIKE '%@seed.journeyai'")
+    community_avg = fetch_all("SELECT IF(COUNT(*) >= 3, ROUND(AVG(true_total)), 0) a FROM journals WHERE true_total>0 AND eml NOT LIKE '%@real.journeyai' AND eml NOT LIKE '%@seed.journeyai' AND eml NOT LIKE '%@demo.journeyai'")
     return jsonify({
         "status": "ok",
         "stats": stats[0] if stats else {},

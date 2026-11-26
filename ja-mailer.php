@@ -25,6 +25,11 @@ function ja_mail_log($to, $subject, $status, $error = '') {
 }
 
 function ja_send_mail($to, $subject, $html, $alt = '') {
+    // Reserved domains (RFC 2606) can never receive mail; sending to them only produces bounces.
+    if (preg_match('/[@.](invalid|test|example|localhost)$/i', trim((string)$to))) {
+        ja_mail_log($to, $subject, 'not_configured', 'Reserved test address; not sent.');
+        return ['ok' => false, 'status' => 'not_configured', 'error' => 'That address cannot receive email.'];
+    }
     if (!ja_smtp_configured()) {
         ja_mail_log($to, $subject, 'not_configured', 'SMTP is not configured (Admin > Email settings).');
         return ['ok' => false, 'status' => 'not_configured', 'error' => 'Email is not set up yet.'];

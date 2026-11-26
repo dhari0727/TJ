@@ -3,6 +3,7 @@ $ja_title = "My Storybooks"; $ja_active = "entries"; $ja_jtab = "books";
 session_start();
 require 'connection.php';
 require_once __DIR__ . '/ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 if (empty($_SESSION['eml'])) { header('Location: login.php'); exit; }
 $em = $_SESSION['eml'];
 
@@ -76,7 +77,7 @@ if ($bookIds) {
           <div class="sb-my-card" data-pin-card>
             <a href="storybook-edit.php?id=<?= $bid ?>" class="sb-my-cover-link">
               <?php if ($cover): ?>
-                <img class="sb-my-cover" src="<?= htmlspecialchars($cover) ?>" alt="<?= htmlspecialchars($b['title']) ?>">
+                <img class="sb-my-cover" loading="lazy" decoding="async" src="<?= htmlspecialchars(ja_thumb($cover, 800)) ?>" alt="<?= htmlspecialchars($b['title']) ?>">
               <?php else: ?>
                 <div class="sb-my-cover sb-my-cover-placeholder" data-sb-theme="<?= htmlspecialchars($b['theme']) ?>">
                   <span class="sb-my-cover-icon"><?= pc_icon("book", 36) ?></span>

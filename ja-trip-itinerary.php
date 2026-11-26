@@ -36,6 +36,7 @@ $tp_in = !empty($_SESSION['eml']);
         <div><dt>Per day</dt><dd>₹<?= number_format($it['per_day_cost']) ?></dd></div>
         <div><dt>Highlights</dt><dd><?= count($it['highlights']) ?></dd></div>
       </dl>
+      <?php if (isset($it['includes_stay']) && !$it['includes_stay']): ?><p class="tp-lede">Day trip: meals, local rides and entry fees only. No hotel included.</p><?php endif; ?>
       <div class="tp-actions" id="tripActions">
         <?php if ($tp_in): ?>
           <button type="submit" form="tpSaveForm" class="ja-btn ja-btn-primary" id="tpSave"><?= tp_icon('save') ?><span>Save trip</span></button>

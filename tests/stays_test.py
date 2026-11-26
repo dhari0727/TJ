@@ -8,6 +8,7 @@ Needs Apache + MySQL + the ML service. Real map data is fetched on first use (ca
 the public map servers are unreachable the data-dependent checks are reported as SKIP, not as failures.
 Exit code 0 = no failures.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import math
 import os
 import re

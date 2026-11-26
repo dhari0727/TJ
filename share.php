@@ -10,6 +10,7 @@ require 'connection.php';
 require 'ja-media.php';
 require_once 'ja-trust.php';
 require_once 'ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 if (empty($_SESSION['eml'])) { header('Location: login.php'); exit; }
 $em = $_SESSION['eml'];
 $msg = ''; $err = '';
@@ -36,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $d = mysqli_prepare($conn, "DELETE FROM media WHERE media_id = ? AND eml = ?");
             mysqli_stmt_bind_param($d, 'is', $mid, $em); mysqli_stmt_execute($d); mysqli_stmt_close($d);
             $file = __DIR__ . '/' . $row['filepath'];
-            if (strpos(realpath($file) ?: '', realpath(JA_UPLOAD_DIR)) === 0) @unlink($file);
+            if (strpos(realpath($file) ?: '', realpath(JA_UPLOAD_DIR)) === 0) { @unlink($file); ja_thumb_purge($row['filepath']); }
             $msg = 'Post deleted.';
         }
     } elseif (($_POST['do'] ?? '') === 'toggle_post') {
@@ -141,7 +142,7 @@ $mine = mysqli_fetch_all(mysqli_stmt_get_result($q), MYSQLI_ASSOC); mysqli_stmt_
       <div class="ps-post" data-pin-card>
         <div class="m">
           <?php if ($p['kind'] === 'video'): ?><video src="<?= htmlspecialchars($p['filepath']) ?>" muted preload="metadata"></video>
-          <?php else: ?><img src="<?= htmlspecialchars($p['filepath']) ?>" alt="<?= htmlspecialchars($p['caption'] ?: 'Your post') ?>" loading="lazy"><?php endif; ?>
+          <?php else: ?><img src="<?= htmlspecialchars(ja_thumb($p['filepath'], 480)) ?>" alt="<?= htmlspecialchars($p['caption'] ?: 'Your post') ?>" loading="lazy"><?php endif; ?>
           <span class="flag"><?= $p['is_pinned'] ? 'Pinned, ' : '' ?><?= $p['is_public'] ? 'Public' : 'Private' ?></span>
         </div>
         <div class="b">

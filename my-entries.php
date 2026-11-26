@@ -4,6 +4,7 @@ session_start();
 require 'connection.php';
 require_once 'ja-lib.php';
 require_once 'ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 if (empty($_SESSION['eml'])) { header('Location: login.php'); exit; }
 $em = $_SESSION['eml'];
 
@@ -139,7 +140,7 @@ window.__entriesMapData = <?= json_encode(array_map(function($p){
   return [
     'lat' => (float)$p['lat'], 'lon' => (float)$p['lon'],
     'title' => $p['Title'], 'city' => trim(($p['City']?:'').(($p['City']&&$p['Country'])?', ':'').($p['Country']?:'')),
-    'img' => $p['filepath'], 'entry_id' => (int)$p['entry_id'],
+    'img' => ja_thumb($p['filepath'], 480), 'entry_id' => (int)$p['entry_id'],
   ];
 }, $pins)) ?>;
 </script>

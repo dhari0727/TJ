@@ -6,6 +6,7 @@ require 'connection.php';
 require_once 'ja-icons.php';
 require_once __DIR__ . '/ja-lib.php';
 require_once __DIR__ . '/ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 $q = trim($_GET['q'] ?? '');
 $page = max(1, (int)($_GET['p'] ?? 1)); $per = 12; $off = ($page - 1) * $per;
 
@@ -53,7 +54,7 @@ while ($bq && ($r = mysqli_fetch_assoc($bq))) $books[] = $r;
     <div class="pc-cards" style="margin-bottom:38px">
       <?php foreach ($books as $b): ?>
         <a class="pc-tile" href="storybook-view.php?id=<?= (int)$b['book_id'] ?>">
-          <?php if ($b['cover_img']): ?><div class="cv" style="background-image:url('<?= htmlspecialchars($b['cover_img'], ENT_QUOTES) ?>')" role="img" aria-label="Cover of <?= htmlspecialchars($b['title']) ?>"></div>
+          <?php if ($b['cover_img']): ?><div class="cv" style="background-image:url('<?= htmlspecialchars(ja_thumb($b['cover_img'], 800), ENT_QUOTES) ?>')" role="img" aria-label="Cover of <?= htmlspecialchars($b['title']) ?>"></div>
           <?php else: ?><div class="cv"><?= pc_icon('book', 34) ?></div><?php endif; ?>
           <div class="tx"><h3><?= htmlspecialchars($b['title']) ?></h3>
             <div class="by">By <?= htmlspecialchars($b['fname'] ?: 'a traveller') ?><?= $b['subtitle'] ? ', ' . htmlspecialchars($b['subtitle']) : '' ?></div></div>

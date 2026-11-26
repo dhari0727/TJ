@@ -38,7 +38,7 @@ def fetch_all(sql, params=None):
     conn = get_connection()
     try:
         with conn.cursor() as cur:
-            cur.execute(sql, params or ())
+            cur.execute(sql, params if params else None)  # None: a literal % in the SQL is not treated as a placeholder
             return cur.fetchall()
     finally:
         conn.close()
@@ -55,7 +55,7 @@ def fetch_df(sql, params=None):
     conn = get_connection(dict_cursor=False)
     try:
         with conn.cursor() as cur:
-            cur.execute(sql, params or ())
+            cur.execute(sql, params if params else None)  # None: a literal % in the SQL is not treated as a placeholder
             rows = cur.fetchall()
             cols = [d[0] for d in cur.description]
         return pd.DataFrame(rows, columns=cols)

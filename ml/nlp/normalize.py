@@ -10,8 +10,8 @@ Strategy (in order):
   1. Exact match on "City, Country" against the catalog.
   2. Alias dictionary (known spelling variants / former names).
   3. City-only exact match.
-  4. Fuzzy match (difflib) on city, then on the full "City, Country" string.
-  5. Text fallback: scan free text for any catalog city name.
+  4. Fuzzy match on the city name only (difflib, or a single typo).
+  5. Text fallback, only if no city was given: scan free text for any catalog city name.
 Returns None if nothing crosses the confidence threshold.
 """
 import difflib
@@ -45,6 +45,19 @@ def _clean(s):
     return (s or "").strip()
 
 
+def _one_edit(a, b):
+    """True if b is a with one letter added, dropped, changed, or two neighbours swapped."""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:] or (a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:])
+    long, short = (a, b) if len(a) > len(b) else (b, a)
+    return long[i + 1:] == short[i:]
+
+
 def normalize(city, country="", text="", cutoff=0.82):
     """
     Map (city, country[, text]) -> canonical destination dict or None.
@@ -70,20 +83,20 @@ def normalize(city, country="", text="", cutoff=0.82):
     if city_l in _BY_CITY:
         return _BY_CITY[city_l]
 
-    # 4a. fuzzy on city
-    if city_c:
-        m = difflib.get_close_matches(city_c, _CITY_NAMES, n=1, cutoff=cutoff)
+    # 4. fuzzy on the city name only. Comparing "City, Country" strings is wrong: the shared ", India" made
+    #    different places (Matheran / Mathura) look alike.
+    name = city_l.split(",")[0].strip()
+    if name:
+        lower = list(_BY_CITY)
+        m = difflib.get_close_matches(name, lower, n=1, cutoff=cutoff)
+        if not m and len(name) >= 4:      # a single typo in a short name scores under the cutoff
+            m = [c for c in difflib.get_close_matches(name, lower, n=5, cutoff=0.6) if _one_edit(name, c)]
         if m:
-            return _BY_CITY[m[0].lower()]
+            return _BY_CITY[m[0]]
 
-    # 4b. fuzzy on full "City, Country"
-    if full:
-        m = difflib.get_close_matches(full.title(), _FULL_NAMES, n=1, cutoff=cutoff)
-        if m:
-            return _BY_NAME[m[0].lower()]
-
-    # 5. text fallback: scan narrative for any known city
-    if text:
+    # 5. text fallback, only when no city was given: a named but unknown place must not become
+    #    some other city that the story merely mentions
+    if text and not city_c:
         t = " " + text.lower() + " "
         for d in _DESTS:
             if f" {d['city'].lower()} " in t:

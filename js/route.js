@@ -16,9 +16,40 @@
     return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   }
 
+  function activePlan() { return current === "alt" && D.alternative ? D.alternative : D; }
+  function dur(m) { m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+  function clock(m) { var h = Math.floor(m / 60) % 24, n = Math.floor(m % 60); return (h < 10 ? '0' : '') + h + ':' + (n < 10 ? '0' : '') + n; }
+
+  // re-time each day from the travel table after a stop is removed (same rules as ml/geo/schedule.py)
+  function retime(route) {
+    var M = D.matrix, T = D.timing, plans = [], total = 0, drive = 0;
+    if (!M || !T) return null;
+    var end = D.destination ? M.km.length - 1 : 0, o = activeOrigin();
+    var days = [];
+    route.forEach(function (s) { if (days.indexOf(s.day) < 0) days.push(s.day); });
+    days.forEach(function (day) {
+      var t = T.day_start, cur = 0, lunched = false, km = 0, mins = 0, list = route.filter(function (s) { return s.day === day; });
+      list.forEach(function (s) {
+        s.leg_km = M.km[cur][s.mi]; s.leg_min = M.min[cur][s.mi];
+        km += s.leg_km; mins += s.leg_min; t += s.leg_min + T.park_minutes;
+        if (!lunched && t >= T.lunch_from) { t += T.lunch_minutes; lunched = true; }
+        s.arrive = clock(t); t += s.visit_min; s.leave = clock(t); cur = s.mi;
+      });
+      var backKm = M.km[cur][end], backMin = M.min[cur][end];
+      if (!lunched && t >= T.lunch_from) t += T.lunch_minutes;
+      t += backMin; km += backKm; mins += backMin; total += km; drive += mins;
+      var p = function (x) { return x.lat.toFixed(6) + ',' + x.lon.toFixed(6); };
+      var url = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + p(o) + '&destination=' + p(D.destination || o) +
+        (list.length ? '&waypoints=' + encodeURIComponent(list.slice(0, 9).map(p).join('|')) : '');
+      plans[day] = { end_time: clock(t), return_km: backKm, return_min: backMin, maps_url: url };
+    });
+    return { plans: plans, total: Math.round(total * 10) / 10, drive: drive, days: days };
+  }
+
   function recompute(route) {
-    // recompute leg distances + total from origin through the (possibly edited) list.
-    // Point-to-point routes end AT the destination, not back at the origin.
+    var t = retime(route);
+    if (t) return { total: t.total, back: route.length ? t.plans[route[route.length - 1].day].return_km : 0, timed: t };
+    // routes without a travel table (longer trips): straight-line distances, labelled as such on the card
     var o = activeOrigin(), cur = [o.lat, o.lon], total = 0;
     route.forEach(function (s) {
       var leg = Math.round(haversine(cur[0], cur[1], s.lat, s.lon) * 10) / 10;
@@ -26,7 +57,7 @@
     });
     var endPoint = D.destination ? [D.destination.lat, D.destination.lon] : [o.lat, o.lon];
     var back = Math.round(haversine(cur[0], cur[1], endPoint[0], endPoint[1]) * 10) / 10;
-    return { total: Math.round((total + back) * 10) / 10, back: back };
+    return { total: Math.round((total + back) * 10) / 10, back: back, timed: null };
   }
 
   function icon(cat) {
@@ -40,7 +71,19 @@
   function renderStops() {
     var route = activeRoute(), host = document.getElementById('stopsHost');
     host.innerHTML = '';
+    var t = recompute(route), timed = t.timed, day = 0;
+    function line(cls, html) { var el = document.createElement('div'); el.className = cls; el.innerHTML = html; host.appendChild(el); }
+    function endOfDay(n) {
+      var p = timed.plans[n];
+      line('dz-dayend', (D.destination ? 'Arrive' : 'Back home') + ' about <strong>' + p.end_time + '</strong>, last drive ' + dur(p.return_min) + ' (' + p.return_km +
+        ' km). <a href="' + p.maps_url + '" target="_blank" rel="noopener">Check live traffic in Google Maps</a>');
+    }
     route.forEach(function (s, i) {
+      if (timed && s.day !== day) {
+        if (day) endOfDay(day);
+        day = s.day;
+        if (timed.days.length > 1) line('dz-dayhead', 'Day ' + day);
+      }
       var img = s.image
         ? '<div class="ja-route-img" style="background-image:url(\'' + s.image + '\')"></div>'
         : '<div class="ja-route-img noimg">' + svg(icon(s.category)) + '</div>';
@@ -52,15 +95,17 @@
       el.innerHTML = '<div class="ja-route-dot">' + (i + 1) + '</div><div class="ja-route-card">' + img +
         '<div class="ja-route-info"><div class="ja-route-head"><div>' +
         '<div class="ja-route-name">' + svg(icon(s.category)) + ' ' + s.name + '</div>' +
-        '<div class="ja-route-sub" style="text-transform:capitalize">' + s.category + ' · ' + s.leg_km + ' km away</div></div>' +
+        '<div class="ja-route-sub"><span style="text-transform:capitalize">' + s.category + '</span>' + (timed ? '' : ', ' + s.leg_km + ' km in a straight line from the previous stop') + '</div>' +
+        (timed ? '<div class="dz-time"><strong>' + s.arrive + ' to ' + s.leave + '</strong> after ' + dur(s.leg_min) + ' drive (' + s.leg_km + ' km)</div>' : '') + '</div>' +
         '<button type="button" class="ja-route-remove" data-remove="' + i + '" title="Remove">' + svg('trash') + '</button></div>' +
         '<div class="ja-route-do">' + svg('compass') + ' ' + (s.do || 'Visit this spot') + '</div>' + eat +
         '<a class="ja-route-map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + s.lat + ',' + s.lon + '">' + svg('map-pin') + ' Google Maps</a>' +
         '</div></div>';
       host.appendChild(el);
     });
-    var t = recompute(route);
+    if (timed && day) endOfDay(day);
     var km = document.getElementById('rKm'), bk = document.getElementById('backKm'), st = document.getElementById('rStops');
+    var dv = document.getElementById('rDrive'); if (dv && timed) dv.textContent = dur(timed.drive);
     if (km) km.textContent = Math.round(t.total);
     if (bk) bk.textContent = Math.round(t.back);
     if (st) st.textContent = route.length;
@@ -87,17 +132,19 @@
     }
     if (layer) map.removeLayer(layer);
     layer = L.layerGroup().addTo(map);
-    var pts = [[o.lat, o.lon]];
-    L.marker([o.lat, o.lon]).addTo(layer).bindPopup('Start');
-    route.forEach(function (s, i) { pts.push([s.lat, s.lon]); L.marker([s.lat, s.lon]).addTo(layer).bindPopup((i + 1) + '. ' + s.name); });
-    if (D.destination) {
-      pts.push([D.destination.lat, D.destination.lon]);
-      L.marker([D.destination.lat, D.destination.lon]).addTo(layer).bindPopup('Destination');
-    } else {
-      pts.push([o.lat, o.lon]);
-    }
-    L.polyline(pts, { color: '#1E7B4F', weight: 3, opacity: .8, dashArray: '6 6' }).addTo(layer);
-    if (pts.length > 1) map.fitBounds(L.latLngBounds(pts).pad(0.15));
+    var start = [o.lat, o.lon], end = D.destination ? [D.destination.lat, D.destination.lon] : start;
+    var all = [start, end], days = {};
+    L.marker(start).addTo(layer).bindPopup('Start');
+    route.forEach(function (s, i) {
+      (days[s.day || 1] = days[s.day || 1] || []).push([s.lat, s.lon]); all.push([s.lat, s.lon]);
+      L.marker([s.lat, s.lon]).addTo(layer).bindPopup((i + 1) + '. ' + s.name);
+    });
+    if (D.destination) L.marker(end).addTo(layer).bindPopup('Destination');
+    // each day is its own line: day two starts from home again, not from the last stop of day one
+    Object.keys(days).forEach(function (d, n) {
+      L.polyline([start].concat(days[d], [end]), { color: n ? '#E63457' : '#1E7B4F', weight: 3, opacity: .8, dashArray: '6 6' }).addTo(layer);
+    });
+    map.fitBounds(L.latLngBounds(all).pad(0.15));
   }
 
   // toggle main/alt

@@ -7,6 +7,7 @@ Registers two throw-away "camera-*@test.invalid" accounts, exercises upload, lis
 the deny-all private directory and the public "use" copy, then deletes both accounts and checks their files are gone.
 Exit code 0 = all passed.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import hashlib
 import hmac
 import io

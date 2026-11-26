@@ -6,6 +6,7 @@ JourneyAI community pages test (feed, journal reading, journal writing, travelle
 Creates a throw-away "community-*@test.invalid" user, exercises the pages, then deletes the account.
 Exit code 0 = all passed.
 """
+__import__("sys").path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__))); __import__("_nomail")  # no real email during tests
 import io
 import os
 import re

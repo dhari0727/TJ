@@ -11,6 +11,7 @@ require_once 'ja-media.php';
 require_once 'ja-icons.php';
 require_once 'ja-lib.php';
 require_once 'ja-community-ui.php';
+require_once __DIR__ . '/ja-thumb.php';
 require_once 'ja-social.php';
 $me = $_SESSION['eml'] ?? null;
 $id = (int)($_GET['id'] ?? 0);
@@ -88,8 +89,8 @@ $photos = array_values(array_filter($media, function ($m) { return $m['kind'] !=
       <?php if ($m['kind'] === 'video'): ?>
         <figure class="pr-shot vid"><video src="<?= htmlspecialchars($m['filepath']) ?>" controls preload="metadata"></video><?php if ($m['caption']): ?><figcaption><?= htmlspecialchars($m['caption']) ?></figcaption><?php endif; ?></figure>
       <?php else: $alt = trim((string)$m['caption']) !== '' ? $m['caption'] : 'Photo ' . ($pi + 1) . ' from ' . ja_title($e['Title']); ?>
-        <button type="button" class="pr-shot" data-lb="<?= $pi ?>" data-src="<?= htmlspecialchars($m['filepath']) ?>" data-cap="<?= htmlspecialchars((string)$m['caption']) ?>" aria-label="Open photo <?= $pi + 1 ?> of <?= count($photos) ?>">
-          <img src="<?= htmlspecialchars($m['filepath']) ?>" alt="<?= htmlspecialchars($alt) ?>" loading="lazy" decoding="async">
+        <button type="button" class="pr-shot" data-lb="<?= $pi ?>" data-src="<?= htmlspecialchars(ja_thumb($m['filepath'], 1600)) ?>" data-cap="<?= htmlspecialchars((string)$m['caption']) ?>" aria-label="Open photo <?= $pi + 1 ?> of <?= count($photos) ?>">
+          <img src="<?= htmlspecialchars(ja_thumb($m['filepath'], 800)) ?>" alt="<?= htmlspecialchars($alt) ?>" loading="lazy" decoding="async">
           <?php if ($m['caption']): ?><figcaption><?= htmlspecialchars($m['caption']) ?></figcaption><?php endif; ?>
         </button>
       <?php $pi++; endif; ?>

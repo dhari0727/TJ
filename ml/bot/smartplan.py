@@ -15,14 +15,24 @@ from ml.geo.places import nearby_places, build_route, build_route_between, geoco
 from ml.cost.predict import predict_cost
 from ml.nlp.lexicon import CANONICAL_ACTIVITIES
 
-def _model_est(place, days, style):
+def _model_est(place, days, style, overnight=None):
     """Cost for a plan with no catalog itinerary: the real-price model (India-wide prices when the place has no data
-    of its own). Replaces the old hand-set 1500/2500 per day guess."""
+    of its own), for one traveller. Returns (total, confidence, detail). A one-day trip never includes a room;
+    overnight=False leaves rooms out of a longer local trip too, and detail says what a night would add."""
     try:
-        c = predict_cost(place or "India", duration_days=days, travel_style=style or "mid-range")
-        return c["predicted_cost"], c.get("confidence")
+        place, style = place or "India", style or "mid-range"
+        c = predict_cost(place, duration_days=days, travel_style=style, overnight=overnight)
+        b = c["cost_breakdown"]
+        detail = {"low": c["low"], "high": c["high"], "meals": b.get("food", 0), "local_transport": b.get("transport", 0),
+                  "entry_fees": b.get("fees_misc", 0), "stay": b.get("accommodation", 0), "includes_stay": c["includes_stay"],
+                  "tight_budget": predict_cost(place, duration_days=days, travel_style="budget",
+                                               overnight=overnight)["predicted_cost"]}
+        if days > 1 and not c["includes_stay"]:
+            detail["night_extra"] = predict_cost(place, duration_days=1, travel_style=style,
+                                                 overnight=True)["cost_breakdown"].get("accommodation", 0)
+        return c["predicted_cost"], c.get("confidence"), detail
     except Exception:
-        return None, None
+        return None, None, None
 
 
 _INTEREST_WORDS = {
@@ -220,10 +230,10 @@ def plan(text, travel_style="mid-range"):
         result["origin_geo"] = route.get("origin")
         result["destination_geo"] = route.get("destination")
         result["kind"] = "route_between"
-        result["est_cost"], result["est_cost_confidence"] = _model_est(fixed_destination, days, travel_style)
+        result["est_cost"], result["est_cost_confidence"], result["est_detail"] = _model_est(fixed_destination, days, travel_style)
     elif mode in ("day", "weekend"):
         # LOCAL trip -> real nearby places + a route
-        route = build_route(origin, mode=mode, interests=interests, stops=min(6, max(3, days * 3)))
+        route = build_route(origin, mode=mode, interests=interests, stops=min(8, max(4, days * 4)))
         if "error" in route:
             near = nearby_places(origin, mode=mode, interests=interests, limit=12)
             result["nearby"] = near.get("places", [])
@@ -233,7 +243,8 @@ def plan(text, travel_style="mid-range"):
             result["route"] = route
             result["origin_geo"] = route.get("origin")
             result["kind"] = "route"
-        result["est_cost"], result["est_cost_confidence"] = _model_est(origin, days, travel_style)
+        # a local outing from where you are: no hotel in the figure (a night is quoted separately)
+        result["est_cost"], result["est_cost_confidence"], result["est_detail"] = _model_est(origin, days, travel_style, overnight=False)
     else:
         # LONGER trip. If the user named a real, known destination (e.g. "3 days
         # in Dwarka"), build ITS itinerary directly — don't second-guess them

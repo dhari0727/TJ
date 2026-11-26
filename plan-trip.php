@@ -191,7 +191,7 @@ $mn = ['','January','February','March','April','May','June','July','August','Sep
             <li>
               <div>
                 <strong><?= htmlspecialchars($p['name']) ?></strong>
-                <span><?= htmlspecialchars(ucfirst($p['category'])) ?>, <?= $p['dist_km'] ?> km away</span>
+                <span><?= htmlspecialchars(ucfirst($p['category'])) ?>, <?= !empty($p['approx_location']) ? 'location not mapped' : htmlspecialchars((string)$p['dist_km']) . ' km away' ?></span>
               </div>
               <a target="_blank" rel="noopener" aria-label="Open <?= htmlspecialchars($p['name']) ?> in Google Maps"
                  href="https://www.google.com/maps/search/?api=1&query=<?= $p['lat'] ?>,<?= $p['lon'] ?>"><?= ja_icon('map-pin',16) ?> Maps</a>

@@ -32,7 +32,7 @@ $ja_saved_flag = !empty($_GET['saved']);
 
 /* ---- route inputs ---- */
 $mode  = $_GET['mode'] ?? ($days <= 1 ? 'day' : ($days <= 2 ? 'weekend' : 'short'));
-$stops = max(2, min(8, (int)($_GET['stops'] ?? 4)));
+$stops = max(2, min(8, (int)($_GET['stops'] ?? (($_GET['mode'] ?? '') === 'weekend' || (!isset($_GET['mode']) && $days === 2) ? 8 : 4))));
 $interests = array_filter(array_map('trim', explode(',', $_GET['interests'] ?? '')));
 
 $title = $destination !== '' ? explode(',', $place)[0] . ' to ' . explode(',', $destination)[0] : explode(',', $dest)[0];
